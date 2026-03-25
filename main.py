@@ -21,6 +21,7 @@ logging.basicConfig(level=logging.WARNING)
 def main():
     parser = argparse.ArgumentParser(description="로컬 코딩 에이전트")
     parser.add_argument("target_dir", nargs="?", default=".", help="대상 디렉토리 경로")
+    parser.add_argument("--ref", nargs="*", default=[], help="참조 디렉토리 경로 (여러 개 가능)")
     args = parser.parse_args()
 
     target_dir = Path(args.target_dir).resolve()
@@ -28,10 +29,21 @@ def main():
         print(f"오류: '{target_dir}' 디렉토리가 존재하지 않습니다.")
         return
 
+    ref_dirs = []
+    for r in args.ref:
+        rp = Path(r).resolve()
+        if not rp.is_dir():
+            print(f"경고: 참조 디렉토리 '{rp}'가 존재하지 않아 무시합니다.")
+            continue
+        ref_dirs.append(rp)
+
     print("=" * 55)
     print("  Code Agent — 로컬 코딩 에이전트")
     print(f"  모델: {config.LLM_MODEL}")
     print(f"  대상: {target_dir}")
+    if ref_dirs:
+        for rd in ref_dirs:
+            print(f"  참조: {rd}")
     print("=" * 55)
     print()
     print(generate_tree(target_dir))
@@ -39,7 +51,7 @@ def main():
     print("명령어: /tree  /files  /refresh  /clear  quit")
     print("-" * 55)
 
-    agent = CodingAgent(target_dir)
+    agent = CodingAgent(target_dir, ref_dirs=ref_dirs)
 
     while True:
         try:

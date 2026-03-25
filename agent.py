@@ -38,21 +38,30 @@ def create_llm() -> ChatOpenAI:
 
 
 class CodingAgent:
-    def __init__(self, target_dir: Path):
+    def __init__(self, target_dir: Path, ref_dirs: list[Path] | None = None):
         self.target_dir = target_dir
+        self.ref_dirs = ref_dirs or []
         self.llm = create_llm()
         self.history: list[dict] = []
         self._codebase_context = ""
+        self._ref_context = ""
         self.refresh_context()
 
     def refresh_context(self):
         """코드베이스를 다시 스캔."""
         self._codebase_context = build_codebase_context(self.target_dir)
+        if self.ref_dirs:
+            parts = []
+            for rd in self.ref_dirs:
+                parts.append(build_codebase_context(rd, label=rd.name))
+            self._ref_context = "\n".join(parts)
+        else:
+            self._ref_context = ""
         logger.info("코드베이스 컨텍스트 갱신 완료")
 
     def _build_messages(self, user_input: str) -> list:
         messages = [
-            SystemMessage(content=format_system_prompt(self._codebase_context))
+            SystemMessage(content=format_system_prompt(self._codebase_context, self._ref_context))
         ]
         # 대화 이력
         for turn in self.history[-(config.MAX_HISTORY_TURNS * 2):]:

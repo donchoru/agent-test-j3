@@ -45,10 +45,11 @@ def read_file(target_dir: Path, relative_path: str) -> str | None:
         return None
 
 
-def build_codebase_context(target_dir: Path) -> str:
+def build_codebase_context(target_dir: Path, label: str | None = None) -> str:
     """코드베이스를 LLM 컨텍스트 문자열로 변환."""
     files = scan_directory(target_dir)
-    parts = [f"[프로젝트 구조] ({len(files)}개 파일)\n{generate_tree(target_dir)}\n"]
+    header = f"[{label} 프로젝트 구조]" if label else "[프로젝트 구조]"
+    parts = [f"{header} ({len(files)}개 파일)\n{generate_tree(target_dir)}\n"]
 
     loaded = 0
     for f in files:
